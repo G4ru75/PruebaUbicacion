@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supertienda Colombia</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f9f9f9;
+      margin-top: 100px;
+    }
+    button {
+      background-color: #25D366;
+      color: white;
+      border: none;
+      padding: 15px 25px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Bienvenido a Supertienda Colombia 🛒</h1>
+  <p>Detectando tu ubicación para conectarte con la sucursal más cercana...</p>
+
+  <button id="whatsappButton" disabled>Conectando con WhatsApp...</button>
+
+  <script>
+    // Números de WhatsApp por ciudad
+    const whatsappNumbers = {
+      "Cartagena": "573217373949",
+      "Valledupar": "573216059737",
+      "Bogotá": "573008887799",
+      "Barranquilla": "573007776655",
+      "default": "573001231234" // Número general
+    };
+
+    const button = document.getElementById('whatsappButton');
+
+    // Función que intenta obtener ubicación del usuario
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(success, error, {timeout:10000});
+      } else {
+        setWhatsApp("default");
+      }
+    }
+
+    // Si se obtiene la ubicación
+    async function success(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      try {
+        // Usamos la API gratuita de OpenStreetMap (no requiere clave)
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+        const data = await res.json();
+
+        // Intentamos extraer la ciudad
+        const city = data.address.city || data.address.town || data.address.state || "default";
+        console.log("Ciudad detectada:", city);
+        setWhatsApp(city);
+      } catch (err) {
+        console.error("Error al detectar ciudad:", err);
+        setWhatsApp("default");
+      }
+    }
+
+    // Si hay error (usuario no da permiso o falla GPS)
+    function error() {
+      console.warn("No se pudo obtener ubicación.");
+      setWhatsApp("default");
+    }
+
+    // Configura el botón según la ciudad detectada
+    function setWhatsApp(city) {
+      const cityKey = Object.keys(whatsappNumbers).find(c => city.toLowerCase().includes(c.toLowerCase()));
+      const number = whatsappNumbers[cityKey] || whatsappNumbers.default;
+      const url = `https://wa.me/${number}?text=¡Hola! Quiero cotizar un producto de Supertienda.`;
+
+      button.innerText = "Cotizar por WhatsApp";
+      button.disabled = false;
+      button.onclick = () => window.open(url, "_blank");
+    }
+
+    // Iniciar detección
+    getLocation();
+  </script>
+
+</body>
+</html>
